@@ -171,4 +171,44 @@ describe("parse", () => {
       });
     }
   });
+
+  it("keeps the name of a link with a long target", () => {
+    const target = `dir/${"a".repeat(60)}/${"b".repeat(60)}/target.txt`;
+    const header = (name: string, size: number, type: string) => {
+      const block = new Uint8Array(512);
+      const enc = new TextEncoder();
+      block.set(enc.encode(name), 0);
+      block.set(enc.encode(size.toString(8).padStart(11, "0")), 124);
+      block.set(enc.encode(type), 156);
+      return block;
+    };
+    const entry = (name: string, data: string, type: string) => {
+      const bytes = new TextEncoder().encode(data);
+      const out = new Uint8Array(512 + Math.ceil(bytes.length / 512) * 512);
+      out.set(header(name, bytes.length, type));
+      out.set(bytes, 512);
+      return out;
+    };
+    const join = (...parts: Uint8Array[]) => {
+      const out = new Uint8Array(parts.reduce((n, part) => n + part.length, 0) + 1024);
+      let offset = 0;
+      for (const part of parts) {
+        out.set(part, offset);
+        offset += part.length;
+      }
+      return out;
+    };
+    const paxRecord = ` linkpath=${target}\n`;
+    const pax = `${paxRecord.length + String(paxRecord.length).length}${paxRecord}`;
+
+    for (const tar of [
+      join(entry("././@LongLink", target + "\0", "K"), entry("link", "", "2")),
+      join(entry("pax_header", pax, "x"), entry("link", "", "2")),
+    ]) {
+      const files = parseTar(tar);
+      expect(files).toHaveLength(1);
+      expect(files[0]!.name).toBe("link");
+      expect(files[0]!.attrs.linkpath).toBe(target);
+    }
+  });
 });

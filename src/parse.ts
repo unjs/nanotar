@@ -44,7 +44,7 @@ export function parseTar<
 
     // Long file-name handling
     if (nextExtendedHeader) {
-      const longName = nextExtendedHeader.path || nextExtendedHeader.linkpath;
+      const longName = nextExtendedHeader.path;
       if (longName) {
         name = longName;
       }
@@ -95,7 +95,11 @@ export function parseTar<
       case "gnuLongFileName" /* L */:
       case "gnuOldLongFileName" /* N */:
       case "gnuLongLinkName" /* K */: {
-        nextExtendedHeader = { path: _readString(buffer, offset + 512, size) };
+        const key = type === "gnuLongLinkName" ? "linkpath" : "path";
+        nextExtendedHeader = {
+          ...nextExtendedHeader,
+          [key]: _readString(buffer, offset + 512, size),
+        };
         offset += seek;
         continue;
       }
