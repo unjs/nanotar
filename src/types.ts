@@ -81,4 +81,10 @@ export interface TarFileAttrs {
    * @default ""
    */
   group?: string;
+
+  /**
+   * The target of a symbolic or hard link, from a pax `linkpath` header
+   * or a GNU long link name entry. Only set when parsing.
+   */
+  linkpath?: string;
 }

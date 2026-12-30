@@ -208,7 +208,7 @@ describe("parse", () => {
       const files = parseTar(tar);
       expect(files).toHaveLength(1);
       expect(files[0]!.name).toBe("link");
-      expect(files[0]!.attrs.linkpath).toBe(target);
+      expect(files[0]!.attrs?.linkpath).toBe(target);
     }
   });
 });
